@@ -5,7 +5,7 @@ import os
 import threading
 import time
 from ghostcrypt.processor import hide_data, reveal_data
-from ghostcrypt.crypto import XOR_cipher
+from ghostcrypt.crypto import DecryptionError, TOKEN_PREFIX, decrypt, encrypt
 
 # Appearance Settings
 ctk.set_appearance_mode("Dark")
@@ -180,7 +180,7 @@ class GhostApp(ctk.CTk):
         time.sleep(1.5)
 
         try:
-            encrypted = XOR_cipher(msg, pw)
+            encrypted = encrypt(msg, pw)
             success = hide_data(source, encrypted, output)
             if success:
                 self.show_toast("GHOST IMAGE GENERATED SUCCESSFULLY", "success")
@@ -215,12 +215,20 @@ class GhostApp(ctk.CTk):
         try:
             raw = reveal_data(source)
             if raw:
-                decrypted = XOR_cipher(raw, pw)
-                self.result_textbox.insert("0.0", decrypted)
-                self.show_toast("DECRYPTION SUCCESSFUL", "success")
+                is_legacy = not raw.startswith(TOKEN_PREFIX)
+                decrypted = decrypt(raw, pw)
+                if is_legacy:
+                    self.result_textbox.insert("0.0", f"[LEGACY XOR WARNING: re-hide to upgrade to AES-256-GCM]\n\n{decrypted}")
+                    self.show_toast("DECODED (LEGACY XOR)", "info")
+                else:
+                    self.result_textbox.insert("0.0", decrypted)
+                    self.show_toast("DECRYPTION SUCCESSFUL", "success")
             else:
                 self.result_textbox.insert("0.0", "[NO MESSAGE FOUND OR CORRUPTED]")
                 self.show_toast("No hidden message found!", "error")
+        except DecryptionError as e:
+            self.result_textbox.insert("0.0", f"[DECRYPTION FAILED]\n{str(e)}")
+            self.show_toast("Wrong password or tampered image", "error")
         except Exception as e:
             self.result_textbox.insert("0.0", f"CRITICAL ERROR:\n{str(e)}")
             self.show_toast("Decryption Error", "error")

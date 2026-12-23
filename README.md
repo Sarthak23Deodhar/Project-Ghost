@@ -1,24 +1,23 @@
 # Project-Ghost: Secure Storage 👻
 
-**Project-Ghost** is an Image Steganography and Cryptography tool that allows you to hide secret, encrypted messages inside ordinary image files without visibly changing the image itself.
+**Project-Ghost** is an image steganography and authenticated encryption tool that lets you hide secret messages inside ordinary PNG images without visibly altering them.
 
-This tool embeds your secret message into the image using steganography, while an additional layer of security is provided by encrypting the message with a custom password using an XOR cipher. 
-
-Project-Ghost provides both a user-friendly Graphical User Interface (GUI) and a quick Command-Line Interface (CLI).
+Before embedding into pixel LSBs, your message is encrypted with **AES-256-GCM** using a key derived from your password via **scrypt** (`n=2^15, r=8, p=1`), providing both confidentiality and tamper detection. Project-Ghost offers both a **desktop GUI** (`gui_app.py`) and a **CLI** (`main.py`).
 
 ## Features
-- **Hide Secret Messages:** Embed text data directly into `.png` or `.jpg` images.
-- **Password Protection:** Encrypt your text using a secure XOR cipher before hiding it. 
-- **Two Modalities:**
-  - Modern, Dark-themed UI built with `customtkinter`.
-  - Simple, fast terminal script (`main.py`).
-- **Lossless Extraction:** The output is strictly saved in a `.png` format to ensure data integrity during message retrieval.
+- **Authenticated Encryption (v2):** Encrypts messages with **AES-256-GCM + scrypt** (`GHOST2:` payload format with random 16-byte salt and 12-byte nonce) — wrong passwords and tampered pixels are detected and rejected.
+- **Legacy Compatibility:** Images created with the older XOR format can still be decrypted *(with a deprecation warning)* so existing data isn't stranded.
+- **LSB Steganography:** Embeds the encrypted payload into the red channel's least significant bit and saves lossless `.png` output.
+- **Two Interfaces:** Dark-themed `customtkinter` GUI (`gui_app.py`) and quick terminal CLI (`main.py`).
+
+> [!WARNING]
+> **Lossy compression destroys hidden data.** Always share output images as **uncompressed `.png` files** (e.g., as a file/document attachment). Converting to `.jpg` or sending through messaging apps that recompress images (such as WhatsApp) will corrupt or wipe the hidden payload.
 
 ---
 
 ## 🛠️ Requirements & Setup
 
-Before you begin, ensure you have Python installed (version 3.7+ recommended).
+Requires **Python 3.9+**.
 
 1. **Clone the repository:**
    ```bash
@@ -26,49 +25,66 @@ Before you begin, ensure you have Python installed (version 3.7+ recommended).
    cd Project-Ghost
    ```
 
-2. **Install the required packages:**
+2. **Install dependencies:**
    ```bash
-   pip install customtkinter Pillow
+   pip install -r requirements.txt
    ```
 
 ---
 
 ## 🚀 How to Use
 
-### 1. Using the Graphic User Interface (GUI)
-The graphical app features a sleek cyberpunk-style dark theme.
+### 1. Graphical User Interface (GUI)
 ```bash
 python gui_app.py
 ```
-**To Hide a Message:**
-1. Go to the **Hide Message** tab.
-2. Select your source image.
-3. Type your secret message.
-4. Set an encryption password.
-5. Click **Generate Ghost Image** and choose where to save the `.png` file.
 
-**To Reveal a Message:**
-1. Go to the **Reveal Message** tab.
-2. Select the "Ghost" image (the one containing the hidden data).
-3. Enter the exact password used for encryption.
-4. Click **Extract & Decrypt** to view your hidden message!
+**Hide a Message:**
+1. Open the **Hide Message** tab.
+2. Select a source image (`.png` or `.jpg`).
+3. Enter your secret message and a strong password.
+4. Click **Generate Ghost Image** and save the output as `.png`.
 
-### 2. Using the Command Line Interface (CLI)
-If you prefer the terminal, `main.py` is configured for quick use:
+**Reveal a Message:**
+1. Open the **Reveal Message** tab.
+2. Select the generated `.png` Ghost image.
+3. Enter the password and click **Extract & Decrypt**.
+
+### 2. Command-Line Interface (CLI)
 ```bash
 python main.py
 ```
-Follow the on-screen prompts to either Hide a message (Sender mode) or Reveal a message (Receiver mode).
-
-## 📂 Project Structure
-- `gui_app.py` — The graphical user interface code.
-- `main.py` — The terminal-based CLI script.
-- `ghostcrypt/` — The core package containing logic for handling image processing and cryptography.
-  - `crypto.py` — Handles the XOR cipher encryption & decryption.
-  - `processor.py` — The steganography logic for embedding and extracting bits from image pixels.
-  - `utils.py` — Utility functions supporting the core tools.
+Follow the prompts to hide or reveal a message.
 
 ---
 
-## Disclaimer
-This project is for educational purposes regarding cryptography and steganography.
+## 🔐 Cryptographic Design & Limitations
+
+| Parameter | Value |
+|---|---|
+| **Cipher** | AES-256-GCM (authenticated encryption, 128-bit tag) |
+| **KDF** | scrypt (`n=32768, r=8, p=1`, 32-byte key) |
+| **Salt / Nonce** | Random 16-byte salt, random 12-byte nonce per message |
+| **Payload format** | `GHOST2:` + Base64(`salt \|\| nonce \|\| ciphertext+tag`) |
+
+**Known limitations (educational project):**
+- Uses sequential red-channel LSB embedding, which is detectable by statistical steganalysis — do not rely on it for covert resistance against sophisticated adversaries.
+- Has not undergone an independent security audit.
+- Legacy XOR payloads (without the `GHOST2:` prefix) are **not** cryptographically secure; re-hide them to upgrade to AES-256-GCM.
+
+---
+
+## 📂 Project Structure
+- `gui_app.py` — `customtkinter` desktop interface.
+- `main.py` — Interactive CLI script.
+- `requirements.txt` — Python dependencies (`customtkinter`, `Pillow`, `cryptography`).
+- `ghostcrypt/`
+  - `crypto.py` — AES-256-GCM + scrypt encryption/decryption (with legacy XOR read fallback).
+  - `processor.py` — Red-channel LSB image embedding and extraction.
+  - `utils.py` — String ↔ binary conversion helpers.
+
+---
+
+## Disclaimer & License
+
+This project is intended for educational use and authorised security research. Licensed under the [MIT License](LICENSE).
