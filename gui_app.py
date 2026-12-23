@@ -3,7 +3,6 @@ from tkinter import filedialog
 from PIL import Image
 import os
 import threading
-import time
 from ghostcrypt.processor import hide_data, reveal_data
 from ghostcrypt.crypto import DecryptionError, TOKEN_PREFIX, decrypt, encrypt
 
@@ -175,9 +174,6 @@ class GhostApp(ctk.CTk):
 
         self.hide_btn.configure(state="disabled")
         self.hide_progress.start()
-        
-        # Fake processing time to make animation visible and feel "intensive"
-        time.sleep(1.5)
 
         try:
             encrypted = encrypt(msg, pw)
@@ -209,8 +205,6 @@ class GhostApp(ctk.CTk):
         self.result_textbox.configure(state="normal")
         self.result_textbox.delete("0.0", "end")
         self.rev_progress.start()
-
-        time.sleep(1.5)
 
         try:
             raw = reveal_data(source)

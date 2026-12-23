@@ -1,4 +1,4 @@
-# Project-Ghost: Secure Storage 👻
+# Project-Ghost: Secure Storage
 
 **Project-Ghost** is an image steganography and authenticated encryption tool that lets you hide secret messages inside ordinary PNG images without visibly altering them.
 
@@ -15,7 +15,7 @@ Before embedding into pixel LSBs, your message is encrypted with **AES-256-GCM**
 
 ---
 
-## 🛠️ Requirements & Setup
+## Requirements & Setup
 
 Requires **Python 3.9+**.
 
@@ -32,7 +32,7 @@ Requires **Python 3.9+**.
 
 ---
 
-## 🚀 How to Use
+## How to Use
 
 ### 1. Graphical User Interface (GUI)
 ```bash
@@ -58,7 +58,7 @@ Follow the prompts to hide or reveal a message.
 
 ---
 
-## 🔐 Cryptographic Design & Limitations
+## Cryptographic Design & Limitations
 
 | Parameter | Value |
 |---|---|
@@ -74,7 +74,7 @@ Follow the prompts to hide or reveal a message.
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 - `gui_app.py` — `customtkinter` desktop interface.
 - `main.py` — Interactive CLI script.
 - `requirements.txt` — Python dependencies (`customtkinter`, `Pillow`, `cryptography`).
